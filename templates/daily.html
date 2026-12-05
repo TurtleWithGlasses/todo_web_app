@@ -554,10 +554,15 @@
       font-size: .73rem;
       font-weight: 500;
     }
-    .tag-yazılım      { background: rgba(6,182,212,.15);  color: #06b6d4; }
-    .tag-veri-analizi { background: rgba(16,185,129,.15); color: #10b981; }
-    .tag-kişisel      { background: rgba(245,158,11,.15); color: #f59e0b; }
-    .tag-toplantılar  { background: rgba(167,139,250,.15);color: #a78bfa; }
+    /* Category tag on a task card: same treatment as the category filter
+       pills, so a category looks the same in both places. The text is
+       blended toward the theme's text colour so dark colours stay legible.
+       (Replaces unused rules keyed to four old default category names.) */
+    .d-cat-tag {
+      color: color-mix(in srgb, var(--cat-color) 72%, var(--text-primary));
+      background: color-mix(in srgb, var(--cat-color) 13%, var(--bg-card));
+      border: 1px solid color-mix(in srgb, var(--cat-color) 32%, transparent);
+    }
 
     .d-pri-tag { padding: 3px 9px; border-radius: 10px; font-size: .73rem; font-weight: 500; }
     .pri-acil  { background: rgba(239,68,68,.15);  color: #ef4444; }
@@ -1930,7 +1935,8 @@
     .d-wk-cat {
       font-size: .64rem;
       font-weight: 600;
-      color: var(--wk-cat, #64748b);
+      /* same readable blend as the card tags and filter pills */
+      color: color-mix(in srgb, var(--wk-cat, #64748b) 72%, var(--text-primary));
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -3303,7 +3309,7 @@
       const cat     = allCategories.find(c => c.name === t.category);
       const catColor = cat ? cat.color : '#64748b';
       const catTag  = t.category
-        ? `<span class="d-tag" style="background:${catColor}22;color:${catColor};border:1px solid ${catColor}44">${escHtml(t.category)}</span>` : '';
+        ? `<span class="d-tag d-cat-tag" style="--cat-color:${pillColor(catColor)}">${escHtml(t.category)}</span>` : '';
       const timeTag = t.time
         ? `<span class="d-time-badge">&#128336; ${t.time}</span>`
         : `<span class="d-time-badge no-time">&#128336; —</span>`;
@@ -5248,7 +5254,7 @@
 
         const items = dayTasks.length
           ? dayTasks.map(t => {
-              const color  = catColorOf(t.category || 'Diğer');
+              const color  = pillColor(catColorOf(t.category || 'Diğer'));
               const isDone = t.status === 'tamamlandı';
               return `
                 <div class="d-wk-task${isDone ? ' done' : ''}" style="--wk-cat:${color}" title="${escHtml(t.title)}">
