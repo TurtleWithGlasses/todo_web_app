@@ -1,5 +1,5 @@
 /* Shared theme-picker widget chrome — used by both TaskFlow and
-   Günlük İş Takibi. Relies only on CSS variables both pages define
+   the daily page. Relies only on CSS variables both pages define
    identically (bg-*, text-*, border), so it needs no per-page tuning. */
 
 .theme-picker-wrap { position: relative; flex-shrink: 0; }

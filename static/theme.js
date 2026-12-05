@@ -1,4 +1,4 @@
-// Shared appearance picker for TaskFlow + Günlük İş Takibi.
+// Shared appearance picker for both TaskFlow pages (monthly and daily).
 // Two independent choices, both persisted in localStorage so they
 // carry over across both pages:
 //  - 'appTheme'  → accent color (data-theme attribute)

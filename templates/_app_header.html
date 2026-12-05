@@ -1,0 +1,32 @@
+{#
+  The one top bar for the whole app, used by both pages so they cannot
+  drift apart. `active` is "monthly" or "daily". Page-specific buttons go
+  in the call block and appear on the right, before the theme picker.
+  `menu` adds the filter-drawer button the daily page needs on phones.
+
+    {% from "_app_header.html" import app_header %}
+    {% call app_header("daily", menu=True) %} ...buttons... {% endcall %}
+#}
+{% macro app_header(active, menu=False) -%}
+<header class="app-header">
+  {% if menu %}<button class="d-menu-btn app-menu" onclick="toggleDrawer()" aria-label="Filtreler">&#9776;</button>{% endif %}
+  <a class="app-brand" href="/" title="TaskFlow">
+    <img src="/static/favicon.svg" alt="" width="28" height="28">
+    <span class="app-brand-name">TaskFlow</span>
+  </a>
+  <nav class="app-tabs" aria-label="Sayfa">
+    <a class="app-tab{% if active == 'monthly' %} active{% endif %}" href="/"
+       {% if active == 'monthly' %}aria-current="page"{% endif %} title="Aylık görev listesi">
+      <span class="app-tab-icon" aria-hidden="true">&#128203;</span><span class="app-tab-label">Aylık</span>
+    </a>
+    <a class="app-tab{% if active == 'daily' %} active{% endif %}" href="/daily"
+       {% if active == 'daily' %}aria-current="page"{% endif %} title="Günlük takip">
+      <span class="app-tab-icon" aria-hidden="true">&#9201;</span><span class="app-tab-label">Günlük</span>
+    </a>
+  </nav>
+  <div class="app-actions">
+    {{ caller() }}
+    <div id="themePickerWrap"></div>
+  </div>
+</header>
+{%- endmacro %}

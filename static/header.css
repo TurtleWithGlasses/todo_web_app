@@ -1,0 +1,89 @@
+/* Shared top bar (templates/_app_header.html), loaded by both pages.
+   Uses only variables both pages define; the accent is --da on the daily
+   page and --accent on the monthly one. */
+.app-header {
+  --app-accent: var(--da, var(--accent, #6366f1));
+  position: sticky; top: 0;
+  /* backdrop-filter makes a stacking context: without a z-index the
+     theme picker's popover would paint under the page content */
+  z-index: 60;
+  display: flex; align-items: center; gap: 16px;
+  height: 58px; padding: 0 24px;
+  flex-shrink: 0;
+  background: var(--header-bg, var(--bg-secondary));
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  font-family: 'Outfit', sans-serif;
+  box-sizing: border-box;
+}
+
+.app-brand {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--text-primary); text-decoration: none; flex-shrink: 0;
+}
+.app-brand img {
+  width: 28px; height: 28px; border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(67, 56, 202, .35);
+}
+.app-brand-name { font-size: 1.1rem; font-weight: 700; letter-spacing: .01em; line-height: 1; }
+
+/* Switch between the two views */
+.app-tabs {
+  display: flex; gap: 3px; padding: 3px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  flex-shrink: 0;
+}
+.app-tab {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 13px;
+  border-radius: 8px;
+  font-size: .83rem; font-weight: 500; line-height: 1;
+  color: var(--text-secondary); text-decoration: none; white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.app-tab:hover { color: var(--text-primary); background: var(--bg-card-hover); }
+.app-tab.active { color: #fff; background: var(--app-accent); font-weight: 600; }
+.app-tab.active:hover { background: var(--app-accent); }
+.app-tab-icon { font-size: .9rem; line-height: 1; }
+
+/* Page-specific buttons, then the theme picker */
+.app-actions {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 8px;
+  min-width: 0;
+}
+.app-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 36px; padding: 0 13px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  font-family: 'Outfit', sans-serif; font-size: .82rem; font-weight: 500; line-height: 1;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.app-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover, var(--border));
+}
+.app-header .theme-btn { height: 36px; }
+
+@media (max-width: 860px) {
+  .app-header { gap: 10px; padding: 0 14px; }
+}
+
+/* Phones: the wordmark, tab words and button words give way to icons */
+@media (max-width: 600px) {
+  .app-header { gap: 7px; padding: 0 8px; height: 54px; }
+  .app-brand-name, .app-tab-label, .app-btn-label { display: none; }
+  .app-brand img { width: 26px; height: 26px; }
+  .app-tabs { padding: 2px; gap: 2px; }
+  .app-tab { padding: 0 9px; height: 32px; }
+  .app-actions { gap: 5px; }
+  .app-btn { padding: 0; width: 36px; gap: 0; }
+  .app-header .theme-btn { width: 36px; padding: 0; justify-content: center; }
+}

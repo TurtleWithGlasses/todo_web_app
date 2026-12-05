@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TaskFlow — Work Organizer</title>
+  <title>TaskFlow · Aylık</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="alternate icon" href="/static/favicon.ico">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
@@ -17,6 +17,7 @@
   </script>
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/theme.css">
+  <link rel="stylesheet" href="/static/header.css">
   <style>
     .month-nav-bar {
       display: flex;
@@ -234,6 +235,14 @@
     }
     .tf-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
+    /* The shared top bar runs edge to edge, so the page's padding lives on
+       the content instead of <body> (class + element beats styles.css). */
+    body.app-page { padding: 0; }
+    body.app-page > .container { padding: 26px 20px 40px; }
+    @media (max-width: 600px) {
+      body.app-page > .container { padding: 16px 12px 32px; }
+    }
+
     /* Category breakdown under the three totals */
     .stats-bar { flex-wrap: wrap; }
     .tf-catstats {
@@ -313,26 +322,13 @@
     }
   </style>
 </head>
-<body>
+<body class="app-page">
+  {% from "_app_header.html" import app_header %}
+  {% call app_header("monthly") %}
+    <button class="app-btn" onclick="openYearView()" title="Yıllık görünüm">&#128197;<span class="app-btn-label">Yıllık</span></button>
+  {% endcall %}
+
   <div class="container">
-    <header>
-      <div class="header-spacer"></div>
-      <div class="header-title">
-        <div class="brand-row">
-          <img src="/static/favicon.svg" alt="" class="brand-mark">
-          <h1>TaskFlow</h1>
-        </div>
-        <p class="subtitle">Stay organized, stay productive</p>
-      </div>
-      <nav class="header-nav">
-        <div id="themePickerWrap"></div>
-        <button class="nav-btn" onclick="openYearView()" title="Yıllık görünüm"
-                style="cursor:pointer">&#128197; <span class="nav-label">Yıllık</span></button>
-        <a href="/daily" class="nav-btn" title="Günlük İş Takibi">
-          <span class="nav-dot"></span>⏱<span class="nav-label">&nbsp;Günlük Takip</span>
-        </a>
-      </nav>
-    </header>
 
     <div class="month-nav-bar">
       <button class="month-nav-btn" id="prevMonthBtn" onclick="prevMonth()">&#8249;</button>

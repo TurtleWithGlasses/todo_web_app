@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Günlük İş Takibi</title>
+  <title>TaskFlow · Günlük</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="alternate icon" href="/static/favicon.ico">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
@@ -18,6 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap">
   <link rel="stylesheet" href="/static/theme.css">
+  <link rel="stylesheet" href="/static/header.css">
   <style>
     :root {
       --bg-primary:    #0f1419;
@@ -2444,26 +2445,16 @@
 <body>
 
   <!-- HEADER -->
-  <header class="d-header">
-    <div class="d-header-left">
-      <button class="d-menu-btn" onclick="toggleDrawer()" aria-label="Filtreler">&#9776;</button>
-      <img src="/static/favicon.svg" alt="" class="d-brand-mark">
-      <h1>Günlük İş Takibi</h1>
-    </div>
-    <div class="d-header-right">
-      <button class="d-overdue" id="overdueBadge" onclick="openOverdue()" hidden
-              title="Geçmiş tarihlerdeki tamamlanmamış görevler">
-        <span class="d-overdue-bell">&#9888;</span><span id="overdueCount">0</span>
-      </button>
-      <button class="d-icon-btn" onclick="openSearch()" title="Görev ara">&#128269; <span class="d-btn-label">Ara</span></button>
-      <button class="d-icon-btn" onclick="openWeekView()" title="Haftalık takvim">&#128197; <span class="d-btn-label">Hafta</span></button>
-      <button class="d-icon-btn" onclick="openAnalysis()" title="Dönem analizi">📊 <span class="d-btn-label">Analiz</span></button>
-      <div id="themePickerWrap"></div>
-      <a href="/" class="d-icon-btn" title="TaskFlow — Görev Listesi">
-        <span class="nav-dot"></span>📋<span class="d-btn-label">&nbsp;TaskFlow</span>
-      </a>
-    </div>
-  </header>
+  {% from "_app_header.html" import app_header %}
+  {% call app_header("daily", menu=True) %}
+    <button class="d-overdue" id="overdueBadge" onclick="openOverdue()" hidden
+            title="Geçmiş tarihlerdeki tamamlanmamış görevler">
+      <span class="d-overdue-bell">&#9888;</span><span id="overdueCount">0</span>
+    </button>
+    <button class="app-btn" onclick="openSearch()" title="Görev ara">&#128269;<span class="app-btn-label">Ara</span></button>
+    <button class="app-btn" onclick="openWeekView()" title="Haftalık takvim">&#128197;<span class="app-btn-label">Hafta</span></button>
+    <button class="app-btn" onclick="openAnalysis()" title="Dönem analizi">&#128202;<span class="app-btn-label">Analiz</span></button>
+  {% endcall %}
 
   <!-- DATE NAV -->
   <div class="d-date-bar" style="position:relative">
@@ -4167,7 +4158,7 @@
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: `${m}:${s} — ${timerMode === 'odak' ? 'Odak' : 'Mola'}`,
-          artist: 'Pomodoro · Günlük İş Takibi',
+          artist: 'Pomodoro · TaskFlow',
         });
       } catch (_) {}
     }
@@ -5782,7 +5773,7 @@
       const HEAD_ROW = 5;
 
       const wb = new ExcelJS.Workbook();
-      wb.creator = 'Günlük İş Takibi';
+      wb.creator = 'TaskFlow';
       wb.created = new Date();
 
       const ws = wb.addWorksheet('Görev Listesi', {
@@ -6574,8 +6565,8 @@
 
     function getAlertTitle() {
       return upcomingAlertCount > 0
-        ? `(${upcomingAlertCount}) Günlük İş Takibi`
-        : 'Günlük İş Takibi';
+        ? `(${upcomingAlertCount}) TaskFlow · Günlük`
+        : 'TaskFlow · Günlük';
     }
 
     function updateFaviconBadge(count) {
