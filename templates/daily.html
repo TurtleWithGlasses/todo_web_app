@@ -1142,6 +1142,10 @@
     .d-bar-wrap:hover .d-bar-tooltip { opacity: 1; visibility: visible; }
     .d-bt-head { font-weight: 600; margin-bottom: 5px; }
     .d-bt-cat  { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-top: 7px; color: var(--text-primary); }
+    /* Category name in its own colour, blended like the tags so dark
+       colours stay readable on the tooltip's background */
+    .d-bt-cat[style*="--cat-color"],
+    .d-bt-catname { color: color-mix(in srgb, var(--cat-color) 72%, var(--text-primary)); }
     .d-bt-item { display: flex; align-items: center; gap: 7px; line-height: 1.7; color: var(--text-secondary); }
     .d-bt-sub  { padding-left: 14px; }
     .d-bt-dot  { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
@@ -3125,7 +3129,8 @@
       for (const [cat, items] of catOrder) {
         if (shown >= maxItems) break;
         const catTotal = items.reduce((s, g) => s + g.count, 0);
-        html += `<div class="d-bt-cat"><span class="d-bt-dot" style="background:${catColorOf(cat)}"></span>${escHtml(cat)}: ${catTotal}</div>`;
+        const cc = pillColor(catColorOf(cat));
+        html += `<div class="d-bt-cat" style="--cat-color:${cc}"><span class="d-bt-dot" style="background:${cc}"></span>${escHtml(cat)}: ${catTotal}</div>`;
         for (const g of items) {
           if (shown >= maxItems) break;
           const stateCls = g.done ? 'd-bt-done' : 'd-bt-pending';
@@ -4355,6 +4360,20 @@
     let chartBar      = null;
     let chartDoughnut = null;
 
+    // Chart.js draws its tooltips on a near-black background in every
+    // theme, so category text there is lightened (mixed toward white) just
+    // until it reads at 4.5:1 - the reverse of the exports, which darken.
+    const CHART_TIP_BG = '161a22';
+    function tipTextColor(c) {
+      let t = xlHex6(c);
+      for (let i = 0; i < 20 && xlContrast(t, CHART_TIP_BG) < 4.5; i++) {
+        const n = parseInt(t, 16);
+        t = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+          .map(v => Math.round(v + (255 - v) * .15).toString(16).padStart(2, '0')).join('');
+      }
+      return '#' + t;
+    }
+
     const CHART_DEFAULTS = {
       color: '#94a3b8',
       font: { family: 'Outfit, sans-serif', size: 11 },
@@ -5501,7 +5520,8 @@
 
         const tip = document.createElement('div');
         tip.className = 'd-bar-tooltip d-fr-tooltip';
-        tip.innerHTML = `<div class="d-bt-head">${escHtml(cat)}: ${tasks.length} tamamlandı</div>${items}`;
+        const cc = catColor(cat);
+        tip.innerHTML = `<div class="d-bt-head"><span class="d-bt-dot" style="background:${cc};display:inline-block;margin-right:6px"></span><span class="d-bt-catname" style="--cat-color:${cc}">${escHtml(cat)}</span>: ${tasks.length} tamamlandı</div>${items}`;
         document.body.appendChild(tip);
 
         row.addEventListener('mouseenter', () => {
@@ -6022,11 +6042,14 @@
           plugins: {
             legend: { position: 'right', labels: { boxWidth: 12, padding: 10 } },
             tooltip: {
+              backgroundColor: 'rgba(22,26,34,.95)',
               callbacks: {
+                title: () => '',
                 label: ctx => {
                   const cat = categories[ctx.dataIndex];
-                  return ` ${cat.total} görev (${cat.completed} tamamlandı)`;
+                  return ` ${cat.name}: ${cat.total} görev (${cat.completed} tamamlandı)`;
                 },
+                labelTextColor: ctx => tipTextColor(catColors[ctx.dataIndex]),
               },
             },
           },
@@ -6150,8 +6173,12 @@
       const catColor = name => (allCategories.find(c => c.name === name) || {}).color || '#64748b';
 
       const tooltip = {
+        backgroundColor: 'rgba(22,26,34,.95)',
         callbacks: {
           title: items => span(buckets[items[0].dataIndex]),
+          // Each category's lines in its colour; the grey remainder stays neutral
+          labelTextColor: ctx => ctx.dataset.label === 'Tamamlanmadı'
+            ? '#cbd5e1' : tipTextColor(catColor(ctx.dataset.label)),
           label: ctx => {
             const lines = [` ${ctx.dataset.label}: ${ctx.parsed.y}`];
             // Per-task names only make sense for a single day; week and
