@@ -1101,7 +1101,8 @@
 
     .d-trend-legend {
       display: flex;
-      gap: 14px;
+      flex-wrap: wrap;                 /* several categories in a narrow panel */
+      gap: 6px 12px;
       justify-content: center;
       margin-top: 10px;
     }
@@ -1117,7 +1118,6 @@
       border-radius: 2px;
       flex-shrink: 0;
     }
-    .d-legend-swatch.done { background: var(--da); }
     .d-legend-swatch.todo { background: rgba(100,116,139,.5); }
 
     /* Tooltip — fixed positioning + JS placement so it escapes the
@@ -2630,14 +2630,8 @@
         <div class="d-trend-chart">
           <div class="d-trend-bars" id="trendBars"></div>
           <div class="d-trend-labels" id="trendLabels"></div>
-          <div class="d-trend-legend">
-            <div class="d-trend-legend-item">
-              <div class="d-legend-swatch done"></div> Tamamlandı
-            </div>
-            <div class="d-trend-legend-item">
-              <div class="d-legend-swatch todo"></div> Tamamlanmadı
-            </div>
-          </div>
+          <!-- filled by buildTrend(): one swatch per category completed this week -->
+          <div class="d-trend-legend" id="trendLegend"></div>
         </div>
       </div>
     </aside>
@@ -3173,8 +3167,19 @@
       // Bar height relative to the busiest day's total task count
       const maxTotal = Math.max(...data.map(d => d.total), 1);
 
-      const catColor = name =>
-        (allCategories.find(c => c.name === name) || {}).color || '#64748b';
+      const catColor = name => pillColor(catColorOf(name));
+
+      // Legend from the week itself: the bars are split by category, so a
+      // single "Tamamlandı" swatch matched none of their colours.
+      const weekCats = {};
+      data.forEach(d => Object.entries(d.cats || {}).forEach(([n, c]) => { weekCats[n] = (weekCats[n] || 0) + c; }));
+      document.getElementById('trendLegend').innerHTML =
+        Object.entries(weekCats)
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr'))
+          .map(([n, c]) => `<div class="d-trend-legend-item" title="${escHtml(n)}: ${c} tamamlandı">
+              <div class="d-legend-swatch" style="background:${catColor(n)}"></div>${escHtml(n)}</div>`)
+          .join('') +
+        `<div class="d-trend-legend-item"><div class="d-legend-swatch todo"></div>Tamamlanmadı</div>`;
 
       barsEl.innerHTML = data.map(d => {
         const isToday   = d.date === todayIso;
