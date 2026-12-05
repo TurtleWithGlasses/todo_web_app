@@ -5,10 +5,12 @@
   --bg-secondary: #1a1f2e;
   --bg-card: #232a3b;
   --bg-card-hover: #2a3347;
-  --accent: #f59e0b;
-  --accent-glow: rgba(245, 158, 11, 0.3);
-  --accent-hover: #fbbf24;
-  --accent-dark: #d97706;
+  /* Klasik: the same cyan as the daily page's Klasik (--da), so both
+     pages share one accent under the shared header */
+  --accent: #06b6d4;
+  --accent-glow: rgba(6, 182, 212, 0.3);
+  --accent-hover: #22d3ee;
+  --accent-dark: #0891b2;
   --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
@@ -17,13 +19,13 @@
   --success: #10b981;
   --border: rgba(255, 255, 255, 0.08);
   --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
-  --glow-1: rgba(245, 158, 11, 0.08);
-  --glow-2: rgba(16, 185, 129, 0.06);
+  --glow-1: rgba(6, 182, 212, 0.07);
+  --glow-2: rgba(16, 185, 129, 0.05);
 }
 
 /* ── Color themes ──────────────────────────────────────────
-   'classic' (no data-theme attr) keeps TaskFlow's original amber
-   look above. Each theme below recolors only the accent + ambient
+   'classic' (no data-theme attr) is the cyan look above, the same
+   as the daily page's Klasik. Each theme below recolors only the accent + ambient
    glow — backgrounds/text stay the same proven dark palette. */
 :root[data-theme="teal"] {
   --accent: #06b6d4; --accent-glow: rgba(6,182,212,.3); --accent-hover: #22d3ee; --accent-dark: #0e7490;

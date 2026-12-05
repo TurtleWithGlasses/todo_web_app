@@ -3,14 +3,14 @@
 // carry over across both pages:
 //  - 'appTheme'  → accent color (data-theme attribute)
 //  - 'appBgMode' → background brightness (data-bg attribute)
-// 'classic' / 'dark' mean "no override" — each page's original
-// built-in values apply.
+// 'classic' / 'dark' mean "no override" — each page's built-in values
+// apply; for 'classic' both pages use the same cyan accent.
 (function () {
   const THEME_KEY = 'appTheme';
   const BG_KEY    = 'appBgMode';
 
   const THEMES = [
-    { id: 'classic', name: 'Klasik',         accent: '#f59e0b', accent2: '#06b6d4' },
+    { id: 'classic', name: 'Klasik',         accent: '#06b6d4', accent2: '#0891b2' },
     { id: 'teal',    name: 'Teal Dream',     accent: '#06b6d4', accent2: '#10b981' },
     { id: 'sunset',  name: 'Sunset Amber',   accent: '#f59e0b', accent2: '#ef4444' },
     { id: 'violet',  name: 'Violet Nights',  accent: '#a78bfa', accent2: '#ec4899' },
