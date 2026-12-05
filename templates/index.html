@@ -189,6 +189,16 @@
     }
     .yr-half { flex: 1; background: rgba(120,130,145,.22); }
     .yr-half.on { background: var(--success); }
+    /* A task with a category fills its ticked halves in that colour, and
+       its name takes the colour too (blended so dark colours stay legible).
+       Uncategorised tasks keep the green. */
+    .yr-table tr[style*="--cat-color"] .yr-half.on { background: var(--cat-color); }
+    .yr-table tr[style*="--cat-color"] td.yr-name {
+      color: color-mix(in srgb, var(--cat-color) 72%, var(--text-primary));
+    }
+    /* The legend explains fill, not colour, so its filled halves are neutral */
+    .yr-legend .yr-half.on { background: var(--text-secondary); }
+    .yr-legend-note { flex-basis: 100%; }
     .yr-cell.na {
       background: transparent;
       border: 1px dashed var(--border);
@@ -383,6 +393,7 @@
         <span class="yr-key"><span class="yr-cell"><span class="yr-half on"></span><span class="yr-half"></span></span> Yalnızca biri</span>
         <span class="yr-key"><span class="yr-cell"><span class="yr-half"></span><span class="yr-half"></span></span> Yapılmadı</span>
         <span class="yr-key"><span class="yr-cell na"></span> Görev o ay listede değil (sayılmaz)</span>
+        <span class="yr-legend-note">Dolu kutular görevin kategori rengindedir; kategorisi olmayan görevlerde yeşildir.</span>
       </div>
       <div class="tf-foot"><button class="tf-close" onclick="closeYearView()">Kapat</button></div>
     </div>
@@ -779,7 +790,7 @@
           return `<td title="${escapeHtml(YR_LABEL[c.state] || c.state)}">
                     <span class="${cls}${cur}">${halves}</span></td>`;
         }).join('');
-        return `<tr>
+        return `<tr${t.category ? ` style="--cat-color:${tfCatColor(t.category)}"` : ''}>
             <td class="yr-name" title="${escapeHtml(t.text)}"
                 onclick="openTaskHistory('${encArg(t.key)}')">${tfCatDot(t.category)}${escapeHtml(t.text)}</td>
             ${cells}
