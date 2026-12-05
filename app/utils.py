@@ -36,7 +36,8 @@ def initialize_month(month: str):
             return
         prev_tasks = db.query(Task).filter(Task.month == prev[0]).order_by(Task.position).all()
         for t in prev_tasks:
-            db.add(Task(text=t.text, data_status="☐", work_status="☐", position=t.position, month=month))
+            db.add(Task(text=t.text, data_status="☐", work_status="☐", position=t.position, month=month,
+                        category=t.category or ""))
         db.commit()
 
 def get_available_months():
@@ -44,11 +45,33 @@ def get_available_months():
         rows = db.query(Task.month).distinct().order_by(Task.month.desc()).all()
         return [r[0] for r in rows if r[0]]
 
+def _month_task_category(db, text):
+    """The category of an existing task with this title (its newest
+    month that has one), or "". A row added under a known title is that
+    task, so it should not arrive uncategorised."""
+    key = normalize_title(text)
+    rows = sorted((t for t in db.query(Task).all()
+                   if t.category and normalize_title(t.text) == key),
+                  key=lambda t: t.month or "", reverse=True)
+    return rows[0].category if rows else ""
+
+def set_month_task_category(key: str, category: str) -> int:
+    """Set one task's category in every month it appears."""
+    if not key:
+        return 0
+    with SessionLocal() as db:
+        rows = [t for t in db.query(Task).all() if normalize_title(t.text) == key]
+        for t in rows:
+            t.category = category or ""
+        db.commit()
+        return len(rows)
+
 def add_task(text, month: str):
     with SessionLocal() as db:
         last = db.query(Task).filter(Task.month == month).order_by(Task.position.desc()).first()
         position = last.position + 1 if last else 0
-        task = Task(text=text, position=position, month=month)
+        task = Task(text=text, position=position, month=month,
+                    category=_month_task_category(db, text))
         db.add(task)
         db.commit()
         db.refresh(task)
@@ -107,6 +130,7 @@ def get_month_task_history(key: str):
         "text":      t.text,
         "data_done": t.data_status == CHECKED,
         "work_done": t.work_status == CHECKED,
+        "category":  t.category or "",
     } for t in items]
 
 def get_month_task_summary(key: str):
@@ -160,8 +184,14 @@ def rename_month_task_entity(old_text: str, new_text: str) -> int:
     with SessionLocal() as db:
         rows = [t for t in db.query(Task).all()
                 if t.month and normalize_title(t.text) == key]
+        # Merging into an existing task: one task has one category, so the
+        # moved rows take the target's (or keep theirs if it has none).
+        target_cat = _month_task_category(db, new_text) \
+            if normalize_title(new_text) != key else ""
         for t in rows:
             t.text = new_text
+            if target_cat:
+                t.category = target_cat
         db.commit()
         return len(rows)
 
@@ -230,11 +260,15 @@ def get_year_overview(year: int):
             by_key_month[(key, t.month)] = t
             label[key] = t.text          # most recent spelling wins below
 
-    # Prefer the newest spelling as the display label
+    # Prefer the newest spelling as the display label, and the newest
+    # category as the task's category
+    cat_of = {}
     for t in sorted((t for t in rows if t.month), key=lambda x: x.month):
         k = normalize_title(t.text)
         if k in label:
             label[k] = t.text
+            if t.category:
+                cat_of[k] = t.category
 
     keys = sorted({k for (k, m) in by_key_month}, key=lambda k: label.get(k, k).lower())
 
@@ -264,6 +298,7 @@ def get_year_overview(year: int):
                 cells.append({"m": m, "state": "gap"})
         out.append({
             "key": key, "text": label.get(key, key), "cells": cells,
+            "category": cat_of.get(key, ""),
             "active": active, "both": both, "data": data_n, "work": work_n,
         })
 
@@ -375,6 +410,9 @@ def update_category(cat_id: int, name: str = None, color: str = None):
                     # Tasks reference the category by name — cascade the rename
                     db.query(DailyTask).filter(DailyTask.category == old_name).update(
                         {DailyTask.category: name}
+                    )
+                    db.query(Task).filter(Task.category == old_name).update(
+                        {Task.category: name}
                     )
             if color is not None:
                 cat.color = color

@@ -206,6 +206,24 @@
     .yr-key { display: inline-flex; align-items: center; gap: 6px; }
     .yr-hint { color: var(--text-muted); font-size: .84rem; padding: 30px 4px; text-align: center; }
 
+    /* Category tag: same treatment as the daily page's tags and filter
+       pills (tint, soft border, text blended toward the theme text colour
+       so dark colours stay readable), from the same shared category list. */
+    .tf-cat-tag {
+      flex-shrink: 0; max-width: 150px;
+      padding: 3px 10px; border-radius: 999px;
+      font-size: .72rem; font-weight: 600; line-height: 1.3;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      color: color-mix(in srgb, var(--cat-color) 72%, var(--text-primary));
+      background: color-mix(in srgb, var(--cat-color) 13%, var(--bg-card));
+      border: 1px solid color-mix(in srgb, var(--cat-color) 32%, transparent);
+    }
+    .tf-cat-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      margin-right: 7px; vertical-align: 1px; flex-shrink: 0;
+    }
+    .tf-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
     .task-row { cursor: pointer; }
     .task-row .task-text,
     .task-row .status-btn,
@@ -219,6 +237,13 @@
       .month-nav-bar { gap: 8px; margin: 14px 0 6px; }
       .month-label   { font-size: .98rem; min-width: 0; flex: 1; }
       .month-nav-btn { width: 42px; height: 42px; }
+
+      /* No room for a word between the title and the ticks: the
+         category tag becomes a dot in its colour */
+      .task-row .tf-cat-tag {
+        width: 10px; height: 10px; padding: 0; border: none;
+        font-size: 0; background: var(--cat-color);
+      }
 
       /* Header buttons keep their glyph and drop the words */
       .nav-label { display: none; }
@@ -429,6 +454,7 @@
                    data-orig="${escapeHtml(task.text)}"
                    onclick="event.stopPropagation()"
                    onchange="editTask(this)">
+            ${tfCatTag(task.category)}
             <div class="status-group">
               <button class="status-btn ${task.data_status === "☑" ? 'active' : ''}" onclick="event.stopPropagation(); toggleStatus(${task.id}, 'data', this)" title="Data Status">
                 ${task.data_status === "☑" ? '✓' : ''}
@@ -524,6 +550,29 @@
     // encodeURIComponent leaves the apostrophe alone, so a title such as
     // "Türkiye'de ..." ended the JS string early and the click did nothing.
     function encArg(s) { return encodeURIComponent(s).replace(/'/g, '%27'); }
+
+    // Categories come from the daily page's list (shared names/colours).
+    let tfCategories = [];
+    async function loadTfCategories() {
+      try { tfCategories = await (await fetch('/daily/categories')).json(); }
+      catch (e) { tfCategories = []; }
+    }
+    // Only plain hex reaches an inline style
+    function tfCatColor(name) {
+      const c = String((tfCategories.find(x => x.name === name) || {}).color || '').trim();
+      return /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#64748b';
+    }
+    function tfAttr(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function tfCatTag(name) {
+      return name
+        ? `<span class="tf-cat-tag" style="--cat-color:${tfCatColor(name)}" title="${tfAttr(name)}">${escapeHtml(name)}</span>`
+        : '';
+    }
+    function tfCatDot(name) {
+      return name ? `<span class="tf-cat-dot" style="background:${tfCatColor(name)}"></span>` : '';
+    }
 
     function escapeHtml(text) {
       const div = document.createElement('div');
@@ -672,7 +721,7 @@
         }).join('');
         return `<tr>
             <td class="yr-name" title="${escapeHtml(t.text)}"
-                onclick="openTaskHistory('${encArg(t.key)}')">${escapeHtml(t.text)}</td>
+                onclick="openTaskHistory('${encArg(t.key)}')">${tfCatDot(t.category)}${escapeHtml(t.text)}</td>
             ${cells}
             <td class="yr-tot">${t.both}/${t.active}</td>
           </tr>`;
@@ -704,8 +753,11 @@
       const res = await fetch(`/task-history?key=${encodeURIComponent(key)}`);
       const { summary, months } = await res.json();
 
-      tfCurrent = { key, text: months.length ? months[0].text : '', months };
-      document.getElementById('tfTitle').textContent = tfCurrent.text;
+      // months come newest first; the task's category is the newest one set
+      const category = (months.find(m => m.category) || {}).category || '';
+      tfCurrent = { key, text: months.length ? months[0].text : '', months, category };
+      document.getElementById('tfTitle').innerHTML =
+        `<span class="tf-title-row"><span>${escapeHtml(tfCurrent.text)}</span>${tfCatTag(category)}</span>`;
       document.getElementById('tfSum').innerHTML = summary.months
         ? `<strong>${summary.months}</strong> ay · Data <strong>${summary.data_done}</strong> ·
            Work <strong>${summary.work_done}</strong> · İkisi de <strong>${summary.both_done}</strong>
@@ -734,8 +786,21 @@
       const others = (await (await fetch('/task-entities')).json())
         .filter(e => e.key !== tfCurrent.key);
 
+      const catOpts = [{ name: '' }, ...tfCategories].map(c =>
+        `<option value="${tfAttr(c.name)}"${c.name === tfCurrent.category ? ' selected' : ''}>${c.name ? escapeHtml(c.name) : 'Kategorisiz'}</option>`
+      ).join('');
+      // A category that was deleted from the list still shows as chosen
+      const orphan = tfCurrent.category && !tfCategories.some(c => c.name === tfCurrent.category)
+        ? `<option value="${tfAttr(tfCurrent.category)}" selected>${escapeHtml(tfCurrent.category)}</option>` : '';
+
       el.innerHTML = `
         <div class="tf-sec">İşlemler</div>
+        <div class="tf-act-row">
+          <select id="tfCategory" onchange="setTaskCategory(this.value)" title="Kategori (tüm aylara uygulanır)">
+            ${catOpts}${orphan}
+          </select>
+          <span class="tf-act-note" style="margin:0">Kategori tüm aylara uygulanır</span>
+        </div>
         <div class="tf-act-row">
           <select id="tfSplitMonth">
             ${tfCurrent.months.map(m =>
@@ -818,8 +883,25 @@
       if (e.key === 'Escape') { closeTaskHistory(); closeYearView(); }
     });
 
+    async function setTaskCategory(category) {
+      const res = await fetch('/task-category', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: tfCurrent.key, category }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!data.success) {
+        await uiAlert({ title: 'Kategori kaydedilemedi', message: 'Lütfen tekrar dene.' });
+        return;
+      }
+      await loadTasks();
+      await openTaskHistory(encArg(tfCurrent.key));
+      if (document.getElementById('yrOverlay').classList.contains('open')) loadYearView();
+    }
+
     window.onload = async () => {
       updateMonthUI();
+      await loadTfCategories();
       await loadTasks();
     };
   </script>

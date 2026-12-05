@@ -11,6 +11,9 @@ class Task(Base):
     data_status = Column(String, default="☐")
     work_status = Column(String, default="☐")
     month = Column(String, nullable=False, default="")  # e.g. "2026-05"
+    # Optional, from the same category list as the daily page. One per
+    # task: set for every month of a task at once (see set_month_task_category).
+    category = Column(String, nullable=True, default="")
 
 
 class Setting(Base):

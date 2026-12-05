@@ -18,7 +18,7 @@ from app.utils import (
     split_task_entity, set_task_parent, get_task_lineage,
     normalize_title, get_month_task_history, get_month_task_summary,
     get_year_overview, get_task_years,
-    get_overdue_daily, clean_email_link,
+    get_overdue_daily, clean_email_link, set_month_task_category,
     update_task_entity,
     list_month_task_entities, count_month_task_occurrences,
     rename_month_task_entity, split_month_task,
@@ -34,6 +34,7 @@ for _stmt in [
     "ALTER TABLE daily_tasks ADD COLUMN repeat_group_id INTEGER",
     "ALTER TABLE tasks ADD COLUMN month VARCHAR",
     "ALTER TABLE daily_tasks ADD COLUMN email_link VARCHAR",
+    "ALTER TABLE tasks ADD COLUMN category VARCHAR",
 ]:
     try:
         with engine.begin() as _conn:
@@ -63,11 +64,24 @@ def get_tasks():
             "data_status": task.data_status,
             "work_status": task.work_status,
             "position": task.position,
+            "category": task.category or "",
             # Identity key, so the client never reimplements the folding
             "key": normalize_title(task.text),
         }
         for task in tasks
     ])
+
+@main.route("/task-category", methods=["POST"])
+def task_category():
+    # Set a TaskFlow task's category in every month it appears
+    data = request.get_json() or {}
+    key = (data.get("key") or "").strip()
+    category = (data.get("category") or "").strip()
+    if not key:
+        return jsonify({"success": False, "error": "key required"}), 400
+    if category and category not in {c.name for c in load_categories()}:
+        return jsonify({"success": False, "error": "unknown category"}), 400
+    return jsonify({"success": True, "updated": set_month_task_category(key, category)})
 
 @main.route("/task-history", methods=["GET"])
 def task_history():
