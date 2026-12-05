@@ -1645,8 +1645,8 @@
       font-size: .7rem; color: var(--text-muted);
       display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
     }
-    .d-srch-cat { display: inline-flex; align-items: center; gap: 4px; }
-    .d-srch-cdot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    /* A smaller category tag for the compact search result rows */
+    .d-cat-tag.sm { padding: 1px 7px; font-size: .66rem; border-radius: 8px; }
 
     .d-srch-dtitle { font-size: 1.02rem; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
     .d-srch-dsum { font-size: .78rem; color: var(--text-muted); margin-bottom: 14px; }
@@ -1685,7 +1685,9 @@
       font-size: .72rem; color: var(--text-muted);
       font-variant-numeric: tabular-nums; min-width: 42px;
     }
-    .d-srch-ocat { font-size: .72rem; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .d-srch-ocat { flex: 1; min-width: 0; display: flex; }
+    .d-srch-ocat .d-cat-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .d-srch-ocat .d-cat-none { font-size: .72rem; color: var(--text-muted); }
     .d-srch-hint { color: var(--text-muted); font-size: .84rem; padding: 24px 6px; text-align: center; }
     .d-split-row {
       margin-top: 12px;
@@ -3412,6 +3414,13 @@
       return /^#[0-9a-f]{3,8}$/i.test(String(c || '').trim()) ? String(c).trim() : '#64748b';
     }
 
+    // One category tag, styled like the task cards and filter pills.
+    // Used wherever a category is shown in a list (search, task history).
+    function catTag(name, size) {
+      if (!name) return '<span class="d-cat-none">—</span>';
+      return `<span class="d-tag d-cat-tag${size ? ' ' + size : ''}" style="--cat-color:${pillColor(catColorOf(name))}">${escHtml(name)}</span>`;
+    }
+
     function renderCategoryPills() {
       const container = document.getElementById('catPills');
       const allPill = `<button class="d-cat-pill${activeCat === 'all' ? ' active' : ''}" data-cat="all" onclick="filterCat(this)">Tümü</button>`;
@@ -4446,7 +4455,7 @@
              onclick="tpGoToDay('${o.date}')" title="Bu güne git">
           <span class="d-srch-odate">${fmtLongDate(o.date)}</span>
           <span class="d-srch-otime">${o.time || '—'}</span>
-          <span class="d-srch-ocat" style="color:${catColorOf(o.category)}">${escHtml(o.category) || '—'}</span>
+          <span class="d-srch-ocat">${catTag(o.category)}</span>
           <span class="d-status-pill pill-${o.status}">${escHtml(TP_STATUS_LABEL[o.status] || o.status)}</span>
         </div>`).join('') || '<div class="d-srch-hint">Kayıt yok.</div>';
 
@@ -4817,7 +4826,7 @@
       }
       el.innerHTML = srchEntities.map(e => {
         const cats = e.categories.slice(0, 2).map(c =>
-          `<span class="d-srch-cat"><span class="d-srch-cdot" style="background:${catColorOf(c)}"></span>${escHtml(c)}</span>`
+          catTag(c, 'sm')
         ).join('');
         const more = e.categories.length > 2 ? `<span>+${e.categories.length - 2}</span>` : '';
         return `
@@ -4856,7 +4865,7 @@
              title="Seç (çift tıkla: bu güne git)">
           <span class="d-srch-odate">${fmtLongDate(o.date)}</span>
           <span class="d-srch-otime">${o.time || '—'}</span>
-          <span class="d-srch-ocat" style="color:${catColorOf(o.category)}">${escHtml(o.category) || '—'}</span>
+          <span class="d-srch-ocat">${catTag(o.category)}</span>
           <span class="d-srch-mail">${mailIcon(o.email_link, 'Bu kaydın Outlook e-postasını aç')}</span>
           <span class="d-status-pill pill-${o.status}">${escHtml(TP_STATUS_LABEL[o.status] || o.status)}</span>
         </div>`).join('');
