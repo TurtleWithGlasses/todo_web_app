@@ -360,10 +360,28 @@
     }
     .d-cat-pill:hover { color: var(--text-primary); }
     .d-cat-pill.active { border-color: currentColor; }
-    .d-cat-pill[data-cat="Yazılım"]      { color: #06b6d4; }
-    .d-cat-pill[data-cat="Veri Analizi"] { color: #10b981; }
-    .d-cat-pill[data-cat="Kişisel"]      { color: #f59e0b; }
-    .d-cat-pill[data-cat="Toplantılar"]  { color: #a78bfa; }
+
+    /* Each category pill takes the colour set for it in the category
+       manager (--cat-color, set inline). The text is blended toward the
+       theme's text colour so dark colours stay readable. This replaced
+       rules keyed to four old default category names, which left every
+       other category grey and painted "Yazılım" a colour it no longer had. */
+    .d-cat-pill[style*="--cat-color"] {
+      color: color-mix(in srgb, var(--cat-color) 72%, var(--text-primary));
+      background: color-mix(in srgb, var(--cat-color) 13%, var(--bg-card));
+      border-color: color-mix(in srgb, var(--cat-color) 32%, transparent);
+    }
+    .d-cat-pill[style*="--cat-color"]:hover {
+      background: color-mix(in srgb, var(--cat-color) 22%, var(--bg-card));
+      border-color: color-mix(in srgb, var(--cat-color) 55%, transparent);
+    }
+    .d-cat-pill[style*="--cat-color"].active {
+      color: var(--text-primary);
+      font-weight: 600;
+      background: color-mix(in srgb, var(--cat-color) 32%, var(--bg-card));
+      border-color: var(--cat-color);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--cat-color) 30%, transparent);
+    }
     .d-cat-pill[data-cat="all"]          { color: var(--text-secondary); }
     .d-cat-pill[data-cat="all"].active   { color: var(--text-primary); border-color: var(--border-hover); }
 
@@ -3382,11 +3400,17 @@
       renderCategoryOptions();
     }
 
+    // Colours come from the category manager; only plain hex is let into
+    // the inline style, so a stored value cannot inject other CSS.
+    function pillColor(c) {
+      return /^#[0-9a-f]{3,8}$/i.test(String(c || '').trim()) ? String(c).trim() : '#64748b';
+    }
+
     function renderCategoryPills() {
       const container = document.getElementById('catPills');
       const allPill = `<button class="d-cat-pill${activeCat === 'all' ? ' active' : ''}" data-cat="all" onclick="filterCat(this)">Tümü</button>`;
       const pills = allCategories.map(cat =>
-        `<button class="d-cat-pill${activeCat === cat.name ? ' active' : ''}" data-cat="${escHtml(cat.name)}" onclick="filterCat(this)" style="--cat-color:${cat.color}">${escHtml(cat.name)}</button>`
+        `<button class="d-cat-pill${activeCat === cat.name ? ' active' : ''}" data-cat="${escHtml(cat.name)}" onclick="filterCat(this)" style="--cat-color:${pillColor(cat.color)}">${escHtml(cat.name)}</button>`
       ).join('');
       container.innerHTML = allPill + pills;
     }
