@@ -2183,6 +2183,9 @@
     }
     .d-hm-cell:hover { outline: 1px solid var(--da); }
     .d-hm-cell-empty { background: var(--veil); }
+    /* One shared tooltip for every heat-map cell (a year is 2,000+ cells).
+       Above the analysis modal (1000), like the ranking tooltips. */
+    .d-hm-tip { z-index: 1100; white-space: normal; max-width: min(380px, calc(100vw - 24px)); }
     .d-hm-axis-cell { width: 16px; height: 42px; position: relative; flex-shrink: 0; }
     .d-hm-axis-cell span {
       position: absolute;
@@ -5343,6 +5346,7 @@
     }
 
     function closeAnalysis() {
+      hmTipHide();
       document.getElementById('analysisOverlay').classList.remove('open');
       document.querySelectorAll('.d-fr-tooltip').forEach(t => t.remove());
     }
@@ -5549,6 +5553,48 @@
       });
     }
 
+    // ── Heat-map tooltip ───────────────────────────────────
+    // Same look as the trend and calendar tooltips: the category in its
+    // colour, then that day's tasks marked ✓ / ○. One element, driven by
+    // delegated hover on the grid, positioned in viewport coordinates
+    // because the analysis modal's transform breaks position:fixed inside it.
+    let hmCats = [];
+    let hmTip = null;
+    function hmTipShow(cell) {
+      if (!hmTip) {
+        hmTip = document.createElement('div');
+        hmTip.className = 'd-bar-tooltip d-hm-tip';
+        document.body.appendChild(hmTip);
+      }
+      const cat = hmCats[+cell.dataset.c], day = cell.dataset.d;
+      const tasks = analysisTasks.filter(t => t.date === day && (t.category || 'Diğer') === cat);
+      const done = tasks.filter(t => t.status === 'tamamlandı').length;
+      const cc = pillColor(catColorOf(cat));
+      hmTip.innerHTML = `<div class="d-bt-head">${escHtml(fmtLongDate(day))}${tasks.length ? ` · ${done}/${tasks.length} tamamlandı` : ''}</div>` +
+        (tasks.length
+          ? buildTaskTooltipBody(tasks)
+          : `<div class="d-bt-cat" style="--cat-color:${cc}"><span class="d-bt-dot" style="background:${cc}"></span>${escHtml(cat)}: görev yok</div>`);
+      hmTip.style.opacity = '1';
+      hmTip.style.visibility = 'visible';
+      const r = cell.getBoundingClientRect(), t = hmTip.getBoundingClientRect(), pad = 8;
+      let left = r.left + r.width / 2 - t.width / 2;
+      left = Math.max(pad, Math.min(left, window.innerWidth - t.width - pad));
+      let top = r.top - t.height - 8;
+      if (top < pad) top = r.bottom + 8;
+      top = Math.max(pad, Math.min(top, window.innerHeight - t.height - pad));
+      hmTip.style.left = left + 'px';
+      hmTip.style.top = top + 'px';
+    }
+    function hmTipHide() {
+      if (hmTip) { hmTip.style.opacity = '0'; hmTip.style.visibility = 'hidden'; }
+    }
+    document.addEventListener('mouseover', e => {
+      const cell = e.target.closest && e.target.closest('#heatmapGrid .d-hm-cell[data-d]');
+      if (cell) hmTipShow(cell); else hmTipHide();
+    });
+    // The grid scrolls sideways; a stale tooltip would float off its cell
+    document.addEventListener('scroll', hmTipHide, true);
+
     function renderHeatmap(fromStr, toStr) {
       const days = [];
       const cur = new Date(fromStr + 'T00:00:00');
@@ -5580,15 +5626,18 @@
       const labelStep = Math.max(1, Math.ceil(days.length / 16));
 
       let html = '';
-      cats.forEach(cat => {
+      hmCats = cats;
+      hmTipHide();
+      cats.forEach((cat, ci) => {
         const color = catColor(cat);
         html += `<div class="d-hm-row"><div class="d-hm-label" title="${escHtml(cat)}"><span class="d-hm-dot" style="background:${color}"></span>${escHtml(cat)}</div><div class="d-hm-cells">`;
         days.forEach(d => {
           const e = counts[cat][d];
           const styleAttr = e ? ` style="background:${hexToRgba(color, 0.25 + 0.75 * (e.total / max))}"` : '';
           const cls = 'd-hm-cell' + (e ? '' : ' d-hm-cell-empty');
-          const tip = `${fmtShort(d)} — ${cat}: ${e ? e.total : 0} görev${e ? ` (${e.done} tamamlandı)` : ''}`;
-          html += `<div class="${cls}"${styleAttr} title="${escHtml(tip)}"></div>`;
+          // Category by index, not name: a name inside an attribute would
+          // need quote escaping, which escHtml does not do.
+          html += `<div class="${cls}"${styleAttr} data-c="${ci}" data-d="${d}"></div>`;
         });
         html += `</div></div>`;
       });
