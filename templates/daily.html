@@ -5668,6 +5668,36 @@
         .map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
     }
 
+    // Category cell styled like the app's category tag: a light tint of
+    // the category colour as the fill, and the colour itself as text,
+    // darkened only as far as needed to read well on that fill (WCAG 4.5:1).
+    // Raw light colours such as amber or cyan were hard to read on white.
+    function xlHex6(c) {
+      let h = pillColor(c).slice(1);
+      if (h.length === 3 || h.length === 4) h = h.slice(0, 3).split('').map(x => x + x).join('');
+      return h.slice(0, 6).toLowerCase();
+    }
+    function xlLum(h) {
+      const ch = i => { const v = parseInt(h.slice(i, i + 2), 16) / 255;
+                        return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+      return .2126 * ch(0) + .7152 * ch(2) + .0722 * ch(4);
+    }
+    function xlContrast(a, b) {
+      const [x, y] = [xlLum(a), xlLum(b)].sort((p, q) => q - p);
+      return (x + .05) / (y + .05);
+    }
+    function xlCatStyle(name) {
+      const base = xlHex6(catColorOf(name));
+      const fill = xlTint(base, .85).slice(2).toLowerCase();
+      let text = base;
+      for (let i = 0; i < 20 && xlContrast(text, fill) < 4.5; i++) {
+        const n = parseInt(text, 16);
+        text = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+          .map(v => Math.round(v * .88).toString(16).padStart(2, '0')).join('');
+      }
+      return { fill: 'FF' + fill.toUpperCase(), text: 'FF' + text.toUpperCase(), border: xlTint(base, .55) };
+    }
+
     async function exportExcel() {
       await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
       const rows = getSortedAnalysisRows();
@@ -5754,7 +5784,12 @@
         r.getCell(3).alignment = { vertical: 'top', wrapText: true };
         r.getCell(4).alignment = mid;
         if (t.category) {
-          r.getCell(5).font = { bold: true, color: { argb: xlArgb(catColorOf(t.category)) } };
+          const cs = xlCatStyle(t.category);
+          const edge = { style: 'thin', color: { argb: cs.border } };
+          r.getCell(5).font      = { bold: true, color: { argb: cs.text } };
+          r.getCell(5).fill      = { type: 'pattern', pattern: 'solid', fgColor: { argb: cs.fill } };
+          r.getCell(5).border    = { top: edge, left: edge, bottom: edge, right: edge };
+          r.getCell(5).alignment = { vertical: 'middle', horizontal: 'center' };
         }
         r.getCell(6).font      = { bold: true, color: { argb: xlArgb(PR_COLOR[t.priority] || '#475569') } };
         r.getCell(6).alignment = mid;
