@@ -43,7 +43,7 @@
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 8px;
-  min-width: 190px;
+  min-width: 230px;
   max-height: 70vh;
   overflow-y: auto;
   box-shadow: 0 16px 40px rgba(0,0,0,.5);
@@ -96,6 +96,8 @@
   box-shadow: 0 0 0 1px rgba(128,128,128,.4) inset;
 }
 .theme-swatch-square { border-radius: 6px; }
+/* Ten background tones: two columns keep the picker short */
+.theme-bg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
 
 /* Fixed dark+light double ring so the selection indicator reads
    clearly regardless of how dark or light the swatch itself is */

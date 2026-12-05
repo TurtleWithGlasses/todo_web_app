@@ -55,7 +55,10 @@
 /* ── Background modes ───────────────────────────────────────
    'dark' (no data-bg attr) keeps the palette above. These swap
    backgrounds + text for a light canvas — muted, not stark white.
-   Ordered light→lighter: mid-gray → light-gray → pale-gray → white. */
+   Ordered light→lighter: mid-gray → light-gray → pale-gray → white.
+   The neutral greys at the end (no blue tint) cover dark and light:
+   graphite → anthracite → smoke keep light text on a dark canvas,
+   silver and stone are light. */
 :root[data-bg="mid-gray"] {
   --bg-primary: #c7cdd4; --bg-secondary: #d3d8de; --bg-card: #ffffff; --bg-card-hover: #f2f4f6;
   --text-primary: #1a2030; --text-secondary: #47536a; --text-muted: #707c8c;
@@ -79,6 +82,36 @@
   --text-primary: #171d2b; --text-secondary: #4a5568; --text-muted: #7a8494;
   --border: rgba(15,23,42,.08);
   --shadow: 0 4px 24px rgba(15,23,42,.1);
+}
+:root[data-bg="graphite"] {
+  --bg-primary: #161718; --bg-secondary: #1e1f21; --bg-card: #27282b; --bg-card-hover: #303236;
+  --text-primary: #f2f2f3; --text-secondary: #a3a6ab; --text-muted: #7a7e85;
+  --border: rgba(255,255,255,.08);
+  --shadow: 0 4px 24px rgba(0,0,0,.45);
+}
+:root[data-bg="anthracite"] {
+  --bg-primary: #26282b; --bg-secondary: #2e3034; --bg-card: #383b40; --bg-card-hover: #41454b;
+  --text-primary: #f3f4f5; --text-secondary: #b0b4ba; --text-muted: #8a8f97;
+  --border: rgba(255,255,255,.10);
+  --shadow: 0 4px 24px rgba(0,0,0,.42);
+}
+:root[data-bg="smoke"] {
+  --bg-primary: #3a3d42; --bg-secondary: #43474d; --bg-card: #4e525a; --bg-card-hover: #585d65;
+  --text-primary: #f5f6f7; --text-secondary: #c9ccd1; --text-muted: #a6abb2;
+  --border: rgba(255,255,255,.12);
+  --shadow: 0 4px 24px rgba(0,0,0,.38);
+}
+:root[data-bg="silver"] {
+  --bg-primary: #d5d6d8; --bg-secondary: #dfe0e2; --bg-card: #f4f4f5; --bg-card-hover: #eaebec;
+  --text-primary: #1d1f23; --text-secondary: #474b52; --text-muted: #6a6e75;
+  --border: rgba(0,0,0,.12);
+  --shadow: 0 4px 24px rgba(0,0,0,.14);
+}
+:root[data-bg="stone"] {
+  --bg-primary: #e3e0db; --bg-secondary: #ece9e5; --bg-card: #faf9f7; --bg-card-hover: #f1efeb;
+  --text-primary: #23201c; --text-secondary: #524c45; --text-muted: #746d65;
+  --border: rgba(40,30,20,.12);
+  --shadow: 0 4px 24px rgba(40,30,20,.12);
 }
 
 * {

@@ -19,9 +19,15 @@
     { id: 'ocean',   name: 'Ocean Blue',     accent: '#3b82f6', accent2: '#10b981' },
   ];
 
+  // Ordered dark → light, as they appear in the picker
   const BG_MODES = [
     { id: 'dark',       name: 'Koyu',      swatch: '#0f1419' },
+    { id: 'graphite',   name: 'Grafit',    swatch: '#161718' },
+    { id: 'anthracite', name: 'Antrasit',  swatch: '#26282b' },
+    { id: 'smoke',      name: 'Duman',     swatch: '#3a3d42' },
     { id: 'mid-gray',   name: 'Orta Gri',  swatch: '#c7cdd4' },
+    { id: 'silver',     name: 'Gümüş',     swatch: '#d5d6d8' },
+    { id: 'stone',      name: 'Taş',       swatch: '#e3e0db' },
     { id: 'light-gray', name: 'Açık Gri',  swatch: '#e5e9ee' },
     { id: 'pale-gray',  name: 'Gri Beyaz', swatch: '#f0f2f4' },
     { id: 'white',      name: 'Beyaz',     swatch: '#f6f7f9' },
@@ -81,12 +87,14 @@
         </button>
       `).join('')}
       <div class="theme-section-label theme-section-label-2">Arka Plan</div>
+      <div class="theme-bg-grid">
       ${BG_MODES.map(m => `
         <button type="button" class="theme-swatch-btn${m.id === currentBg ? ' active' : ''}" data-bg-id="${m.id}">
           <span class="theme-swatch theme-swatch-square" style="background:${m.swatch}"></span>
           <span class="theme-swatch-label">${m.name}</span>
         </button>
       `).join('')}
+      </div>
     `;
 
     container.appendChild(btn);
