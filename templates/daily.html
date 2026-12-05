@@ -2120,7 +2120,9 @@
       overflow: hidden;
       min-width: 30px;
     }
-    .d-fr-bar-fill { height: 100%; border-radius: 4px; transition: width .4s ease; }
+    /* display:block - as an inline <span> its width was ignored and the
+       bar never filled at all */
+    .d-fr-bar-fill { display: block; height: 100%; border-radius: 4px; transition: width .4s ease; }
     .d-fr-badge {
       flex-shrink: 0;
       min-width: 38px;
@@ -2158,7 +2160,7 @@
     .d-hm-wrap { overflow-x: auto; padding-bottom: 4px; }
     .d-hm-row  { display: flex; align-items: center; gap: 3px; margin-bottom: 3px; }
     .d-hm-label {
-      flex: 0 0 120px;
+      flex: 0 0 142px;                 /* room for the category dot */
       font-size: .72rem;
       color: var(--text-secondary);
       white-space: nowrap;
@@ -2198,6 +2200,13 @@
       margin-top: 6px;
     }
     .d-hm-legend .d-hm-cell { outline: none; }
+    .d-hm-note { margin-right: auto; }
+    /* A tag must not break across lines; let the cell wrap around it */
+    #analysisTableBox .d-cat-tag { display: inline-block; white-space: nowrap; }
+    .d-hm-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      margin-right: 7px; vertical-align: 1px; flex-shrink: 0;
+    }
 
     /* ── Analysis task table ── */
     .d-analysis-table-box {
@@ -5409,7 +5418,7 @@
           <td class="t-title">${escHtml(t.title)}</td>
           <td class="t-desc" title="${escHtml(t.description)}">${escHtml(t.description) || '—'}</td>
           <td>${t.time || '—'}</td>
-          <td>${escHtml(t.category) || '—'}</td>
+          <td>${catTag(t.category)}</td>
           <td>${prBadge(t.priority)}</td>
           <td>${statusBadge(t.status)}</td>
         </tr>
@@ -5440,8 +5449,7 @@
     // whatever the current filters (date range + category) produced.
     // Hovering a row lists the actual finished task titles.
     function renderFinishedRanking() {
-      const catColor = name =>
-        (allCategories.find(c => c.name === name) || {}).color || '#64748b';
+      const catColor = name => pillColor(catColorOf(name));
 
       const done = analysisTasks.filter(t => t.status === 'tamamlandı');
       const byCat = new Map();
@@ -5540,8 +5548,7 @@
         if (e.total > max) max = e.total;
       });
 
-      const catColor = name =>
-        (allCategories.find(c => c.name === name) || {}).color || '#64748b';
+      const catColor = name => pillColor(catColorOf(name));
       const fmtShort = d =>
         new Date(d + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
 
@@ -5550,7 +5557,7 @@
       let html = '';
       cats.forEach(cat => {
         const color = catColor(cat);
-        html += `<div class="d-hm-row"><div class="d-hm-label" title="${escHtml(cat)}">${escHtml(cat)}</div><div class="d-hm-cells">`;
+        html += `<div class="d-hm-row"><div class="d-hm-label" title="${escHtml(cat)}"><span class="d-hm-dot" style="background:${color}"></span>${escHtml(cat)}</div><div class="d-hm-cells">`;
         days.forEach(d => {
           const e = counts[cat][d];
           const styleAttr = e ? ` style="background:${hexToRgba(color, 0.25 + 0.75 * (e.total / max))}"` : '';
@@ -5571,12 +5578,14 @@
       document.getElementById('heatmapGrid').innerHTML = html;
 
       // Legend: az → çok intensity scale
-      const legendAccent = getAccentHex();
+      // Each row is drawn in its own category's colour, so the legend shows
+      // intensity only, in neutral grey, rather than the theme accent that
+      // matched none of the rows.
       document.getElementById('heatmapLegend').innerHTML =
         max > 0
-          ? `az ` +
+          ? `<span class="d-hm-note">Renk kategoriyi, koyuluk görev sayısını gösterir</span> az ` +
             [0.25, 0.45, 0.65, 0.85, 1].map(a =>
-              `<div class="d-hm-cell" style="background:${hexToRgba(legendAccent, a)}"></div>`
+              `<div class="d-hm-cell" style="background:${hexToRgba('#94a3b8', a)}"></div>`
             ).join('') +
             ` çok (en yoğun: ${max} görev)`
           : '';
