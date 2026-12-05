@@ -224,6 +224,33 @@
     }
     .tf-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
+    /* Category breakdown under the three totals */
+    .stats-bar { flex-wrap: wrap; }
+    .tf-catstats {
+      flex-basis: 100%;
+      margin-top: 4px; padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .tf-catstats[hidden] { display: none; }
+    .tf-catbar {
+      display: flex; height: 8px; border-radius: 999px; overflow: hidden;
+      background: rgba(120,130,145,.16); margin-bottom: 12px;
+    }
+    .tf-catbar span { display: block; height: 100%; }
+    .tf-catbar span + span { border-left: 2px solid var(--bg-secondary); }
+    .tf-catchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .tf-catchip {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 4px 11px; border-radius: 999px;
+      font-size: .74rem; font-weight: 600; white-space: nowrap;
+      color: color-mix(in srgb, var(--cat-color) 72%, var(--text-primary));
+      background: color-mix(in srgb, var(--cat-color) 13%, var(--bg-card));
+      border: 1px solid color-mix(in srgb, var(--cat-color) 32%, transparent);
+    }
+    .tf-catchip .tf-cat-dot { margin: 0; }
+    .tf-catchip b { font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .tf-catchip.none { --cat-color: #64748b; }
+
     .task-row { cursor: pointer; }
     .task-row .task-text,
     .task-row .status-btn,
@@ -324,6 +351,8 @@
         <div class="stat-value" id="workComplete">0</div>
         <div class="stat-label">Work ✓</div>
       </div>
+      <!-- by category; filled by updateStats(), hidden until a task has one -->
+      <div class="tf-catstats" id="catStats" hidden></div>
     </div>
 
     <div class="column-headers">
@@ -418,6 +447,37 @@
       document.getElementById('totalTasks').textContent = tasks.length;
       document.getElementById('dataComplete').textContent = tasks.filter(t => t.data_status === "☑").length;
       document.getElementById('workComplete').textContent = tasks.filter(t => t.work_status === "☑").length;
+      renderCatStats(tasks);
+    }
+
+    // This month's tasks by category: a share bar plus a chip per category
+    // showing how many are fully done (Data and Work both ticked), the same
+    // "done" the yearly table counts. Hidden until any task has a category.
+    function renderCatStats(tasks) {
+      const el = document.getElementById('catStats');
+      if (!tasks.some(t => t.category)) { el.hidden = true; el.innerHTML = ''; return; }
+      const by = new Map();
+      tasks.forEach(t => {
+        const k = t.category || '';
+        const e = by.get(k) || { total: 0, done: 0 };
+        e.total++;
+        if (t.data_status === '☑' && t.work_status === '☑') e.done++;
+        by.set(k, e);
+      });
+      // largest first, uncategorised last
+      const rows = [...by.entries()].sort((a, b) =>
+        (a[0] === '') - (b[0] === '') || b[1].total - a[1].total || a[0].localeCompare(b[0], 'tr'));
+      const color = k => k ? tfCatColor(k) : '#64748b';
+      const label = k => k ? escapeHtml(k) : 'Kategorisiz';
+      el.innerHTML =
+        `<div class="tf-catbar" role="img" aria-label="Kategorilere göre dağılım">` +
+          rows.map(([k, e]) => `<span style="flex:${e.total};background:${color(k)}" title="${tfAttr((k || 'Kategorisiz') + ': ' + e.total)}"></span>`).join('') +
+        `</div><div class="tf-catchips">` +
+          rows.map(([k, e]) => `<span class="tf-catchip${k ? '' : ' none'}" style="--cat-color:${color(k)}"
+                title="${tfAttr((k || 'Kategorisiz') + ': ' + e.done + ' / ' + e.total + ' tamamlandı (Data + Work)')}">
+              <span class="tf-cat-dot" style="background:${color(k)}"></span>${label(k)} <b>${e.done}/${e.total}</b></span>`).join('') +
+        `</div>`;
+      el.hidden = false;
     }
 
     async function loadTasks() {
