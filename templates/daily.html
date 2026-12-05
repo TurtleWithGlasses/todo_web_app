@@ -5698,6 +5698,13 @@
       return { fill: 'FF' + fill.toUpperCase(), text: 'FF' + text.toUpperCase(), border: xlTint(base, .55) };
     }
 
+    // The same tag colours as #rrggbb, for the Word and PDF exports, so all
+    // three exports colour a category identically.
+    function exportCatStyle(name) {
+      const s = xlCatStyle(name), hex = a => '#' + a.slice(2).toLowerCase();
+      return { fill: hex(s.fill), text: hex(s.text), border: hex(s.border) };
+    }
+
     async function exportExcel() {
       await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
       const rows = getSortedAnalysisRows();
@@ -5825,7 +5832,9 @@
           <td${i % 2 ? ' style="background:#f1f5f9"' : ''}><b>${escHtml(t.title)}</b></td>
           <td${i % 2 ? ' style="background:#f1f5f9"' : ''}>${escHtml(t.description) || '—'}</td>
           <td${i % 2 ? ' style="background:#f1f5f9"' : ''}>${t.time || '—'}</td>
-          <td${i % 2 ? ' style="background:#f1f5f9"' : ''}>${escHtml(t.category) || '—'}</td>
+          ${t.category
+            ? (c => `<td style="background:${c.fill};color:${c.text};border:1pt solid ${c.border};text-align:center"><b>${escHtml(t.category)}</b></td>`)(exportCatStyle(t.category))
+            : `<td${i % 2 ? ' style="background:#f1f5f9"' : ''}>—</td>`}
           <td style="${i % 2 ? 'background:#f1f5f9;' : ''}color:${PR_COLOR[t.priority] || '#b45309'}"><b>${PR_TEXT[t.priority] || t.priority}</b></td>
           <td style="${i % 2 ? 'background:#f1f5f9;' : ''}color:${STATUS_COLOR[t.status] || '#475569'}"><b>${STATUS_TEXT[t.status] || t.status}</b></td>
         </tr>`).join('');
@@ -5860,7 +5869,10 @@
           { text: t.title, bold: true },
           t.description || '—',
           t.time || '—',
-          t.category || '—',
+          t.category
+            ? (c => ({ text: t.category, bold: true, color: c.text, fillColor: c.fill, alignment: 'center',
+                       borderColor: [c.border, c.border, c.border, c.border] }))(exportCatStyle(t.category))
+            : '—',
           { text: PR_TEXT[t.priority] || t.priority, color: PR_COLOR[t.priority] || '#b45309', bold: true },
           { text: STATUS_TEXT[t.status] || t.status, color: STATUS_COLOR[t.status] || '#475569', bold: true },
         ]),
@@ -5872,7 +5884,7 @@
           { text: 'Görev Listesi', fontSize: 15, bold: true, color: '#0e7490' },
           { text: exportRangeLabel(), fontSize: 9, color: '#64748b', margin: [0, 2, 0, 10] },
           {
-            table: { headerRows: 1, widths: [62, 120, '*', 32, 72, 42, 66], body },
+            table: { headerRows: 1, widths: [62, 120, '*', 32, 96, 42, 66], body },
             layout: {
               fillColor:  ri => ri === 0 ? '#164e63' : (ri % 2 === 0 ? '#f1f5f9' : null),
               hLineColor: () => '#cbd5e1',
