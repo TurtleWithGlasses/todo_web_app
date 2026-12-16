@@ -1718,6 +1718,27 @@
       font-size: .76rem; color: var(--text-primary);
       font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 108px;
     }
+    /* In the task panel the row selects an occurrence and the date is
+       the separate "go to this day" link */
+    .d-tp-datelink {
+      cursor: pointer; border-radius: 6px; margin: -2px -6px; padding: 2px 6px;
+      text-decoration: underline dotted transparent; text-underline-offset: 3px;
+      transition: background .15s, color .15s, text-decoration-color .15s;
+    }
+    .d-tp-datelink:hover {
+      color: var(--da); background: rgba(var(--da-rgb), .12);
+      text-decoration-color: currentColor;
+    }
+    .d-cal-foot {
+      display: flex; justify-content: center;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .d-cal-today {
+      background: transparent; border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 14px; min-height: 32px;
+      font-family: 'Outfit', sans-serif; font-size: .78rem; color: var(--text-secondary);
+    }
+    .d-cal-today:hover { color: var(--da); border-color: var(--da); }
     .d-srch-otime {
       font-size: .72rem; color: var(--text-muted);
       font-variant-numeric: tabular-nums; min-width: 42px;
@@ -2513,6 +2534,9 @@
       <div class="d-cal-dow">Cu</div>
       <div class="d-cal-dow">Ct</div>
       <div class="d-cal-dow">Pz</div>
+    </div>
+    <div class="d-cal-foot">
+      <button type="button" class="d-cal-today" onclick="calGoToday()">Bugüne git</button>
     </div>
   </div>
 
@@ -4033,6 +4057,8 @@
       });
     }
 
+    function calGoToday() { selectCalDay(isoDate(new Date())); }
+
     function selectCalDay(iso) {
       currentDate = new Date(iso + 'T00:00:00');
       updateDateLabel();
@@ -4450,11 +4476,27 @@
     const TP_STATUS_LABEL = { 'yapılacak':'Yapılacak', 'yapılıyor':'Yapılıyor', 'tamamlandı':'Tamamlandı' };
     const TP_STATUS_NEXT  = { 'yapılacak':'yapılıyor', 'yapılıyor':'tamamlandı', 'tamamlandı':'yapılacak' };
 
+    // The panel shows one occurrence at a time. It opens on the card that
+    // was clicked; clicking a history row shows that occurrence here
+    // instead, and the buttons then act on it. Only the row's date
+    // navigates to its day.
+    let panelOcc = [];
+    let panelOpenKey = null;
+
     function openTaskPanel(id) {
       const t = allTasks.find(x => x.id === id);
       if (!t) return;
       panelTaskId = id;
+      panelOcc = [];
+      panelOpenKey = t.key;
+      renderPanelHeader(t);
+      document.getElementById('tpHist').innerHTML = '';
+      document.getElementById('tpLineage').innerHTML = '';
+      document.getElementById('taskPanelOverlay').classList.add('open');
+      loadPanelHistory(t);
+    }
 
+    function renderPanelHeader(t) {
       document.getElementById('tpTitle').innerHTML =
         `<span class="d-card-titlerow">${statusMark(t.status)}<span>${escHtml(t.title)}</span></span>`;
 
@@ -4478,11 +4520,30 @@
       const mailHref = safeLink(t.email_link);
       mail.style.display = mailHref ? '' : 'none';
       if (mailHref) mail.href = mailHref; else mail.removeAttribute('href');
+    }
 
-      document.getElementById('tpHist').innerHTML = '';
-      document.getElementById('tpLineage').innerHTML = '';
-      document.getElementById('taskPanelOverlay').classList.add('open');
-      loadPanelHistory(t);
+    function tpSelectOcc(id) {
+      const o = panelOcc.find(x => x.id === id);
+      if (!o) return;
+      panelTaskId = id;
+      renderPanelHeader(o);
+      document.querySelectorAll('#tpHist .d-srch-occ').forEach(el =>
+        el.classList.toggle('current', +el.dataset.occ === id));
+    }
+
+    // The selected occurrence: from the loaded history, or the card itself
+    function tpSelected() {
+      return panelOcc.find(x => x.id === panelTaskId) || allTasks.find(x => x.id === panelTaskId);
+    }
+
+    // The edit / move / copy dialogs look the task up in allTasks, which
+    // holds only the day on screen, so open the occurrence's day first.
+    async function tpOpenDayOf(o) {
+      if (allTasks.some(x => x.id === o.id)) return true;
+      currentDate = new Date(o.date + 'T00:00:00');
+      updateDateLabel();
+      await loadTasks();
+      return allTasks.some(x => x.id === o.id);
     }
 
     function closeTaskPanel() {
@@ -4503,16 +4564,18 @@
       ]);
       const occ = await hRes.json();
       const lin = await lRes.json();
-      if (panelTaskId !== t.id) return;   // panel moved on while loading
+      if (panelOpenKey !== t.key) return;   // panel moved on while loading
+      panelOcc = occ;
 
       const done = occ.filter(o => o.status === 'tamamlandı').length;
       document.getElementById('tpHistHead').textContent =
         `Geçmiş — ${occ.length} kayıt · ${done} tamamlandı`;
 
       document.getElementById('tpHist').innerHTML = occ.map(o => `
-        <div class="d-srch-occ${o.id === t.id ? ' current' : ''}"
-             onclick="tpGoToDay('${o.date}')" title="Bu güne git">
-          <span class="d-srch-odate">${fmtLongDate(o.date)}</span>
+        <div class="d-srch-occ${o.id === panelTaskId ? ' current' : ''}" data-occ="${o.id}"
+             onclick="tpSelectOcc(${o.id})" title="Bu kaydı göster">
+          <span class="d-srch-odate"><span class="d-tp-datelink" title="Bu güne git"
+                onclick="event.stopPropagation(); tpGoToDay('${o.date}')">${fmtLongDate(o.date)}</span></span>
           <span class="d-srch-otime">${o.time || '—'}</span>
           <span class="d-srch-ocat">${catTag(o.category)}</span>
           <span class="d-status-pill pill-${o.status}">${escHtml(TP_STATUS_LABEL[o.status] || o.status)}</span>
@@ -4544,28 +4607,50 @@
       loadTasks();
     }
 
+    // Works by id on any day, so the panel stays where it is
     async function tpCycleStatus() {
-      const t = allTasks.find(x => x.id === panelTaskId);
-      if (!t) return;
-      await cycleStatus(t.id, TP_STATUS_NEXT[t.status]);
-      const fresh = allTasks.find(x => x.id === panelTaskId);
-      if (fresh) openTaskPanel(fresh.id);
+      const o = tpSelected();
+      if (!o) return;
+      const next = TP_STATUS_NEXT[o.status];
+      const res = await fetch(`/daily/status/${o.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: next }),
+      });
+      if (!res.ok) return;
+      o.status = next;
+      const h = panelOcc.find(x => x.id === o.id);
+      if (h) h.status = next;
+      renderPanelHeader(o);
+      const row = document.querySelector(`#tpHist .d-srch-occ[data-occ="${o.id}"] .d-status-pill`);
+      if (row) { row.className = 'd-status-pill pill-' + next; row.textContent = TP_STATUS_LABEL[next] || next; }
+      const done = panelOcc.filter(x => x.status === 'tamamlandı').length;
+      if (panelOcc.length) document.getElementById('tpHistHead').textContent =
+        `Geçmiş — ${panelOcc.length} kayıt · ${done} tamamlandı`;
+      await loadTasks();                 // cards, ring, trend and overdue badge
     }
 
     // The panel hands off to the existing modals, closing first so two
     // overlays never stack.
-    function tpEdit() { const id = panelTaskId; closeTaskPanel(); openEditModal(id); }
-    function tpMove() { const id = panelTaskId; closeTaskPanel(); openTransferModal(id, 'move'); }
-    function tpCopy() { const id = panelTaskId; closeTaskPanel(); openTransferModal(id, 'copy'); }
+    async function tpAct(kind) {
+      const o = tpSelected();
+      if (!o) return;
+      closeTaskPanel();
+      if (!(await tpOpenDayOf(o))) return;
+      if (kind === 'edit') openEditModal(o.id);
+      else openTransferModal(o.id, kind);
+    }
+    function tpEdit() { return tpAct('edit'); }
+    function tpMove() { return tpAct('move'); }
+    function tpCopy() { return tpAct('copy'); }
 
     async function tpDelete() {
-      const t = allTasks.find(x => x.id === panelTaskId);
-      if (!t) return;
+      const o = tpSelected();
+      if (!o) return;
       if (!(await uiConfirm({ title: 'Görevi sil', ok: 'Sil', danger: true,
-            message: `"${t.title}" bu tarihten silinecek.` }))) return;
-      const id = panelTaskId;
+            message: `"${o.title}" — ${fmtLongDate(o.date)}${o.time ? ' ' + o.time : ''} kaydı silinecek.` }))) return;
       closeTaskPanel();
-      await deleteTask(id);
+      await deleteTask(o.id);          // by id, so it works for any day
     }
 
     // ── Date picker ───────────────────────────────────────
