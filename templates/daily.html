@@ -3442,13 +3442,13 @@
       return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
                       .replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
-    // ✉ link for search rows. Stops the click (and double-click) so it
-    // opens the e-mail without also selecting the row or jumping to its day.
+    // ✉ link for search rows. Stops the click so it opens the e-mail
+    // without also selecting the row.
     function mailIcon(url, title) {
       const link = safeLink(url);
       return link
         ? `<a class="d-mail-btn" href="${attrEsc(link)}" target="_blank" rel="noopener noreferrer"
-              onclick="event.stopPropagation()" ondblclick="event.stopPropagation()"
+              onclick="event.stopPropagation()"
               title="${attrEsc(title)}">&#9993;</a>`
         : '';
     }
@@ -5005,9 +5005,9 @@
       srchSelId = defaultSearchOcc(occ);
       const rows = occ.map(o => `
         <div class="d-srch-occ${o.id === srchSelId ? ' current' : ''}" data-occ="${o.id}"
-             onclick="selectSearchOcc(${o.id})" ondblclick="goToDayFromSearch('${o.date}')"
-             title="Seç (çift tıkla: bu güne git)">
-          <span class="d-srch-odate">${fmtLongDate(o.date)}</span>
+             onclick="selectSearchOcc(${o.id})" title="Bu kaydı seç">
+          <span class="d-srch-odate"><span class="d-tp-datelink" title="Bu güne git"
+                onclick="event.stopPropagation(); goToDayFromSearch('${o.date}')">${fmtLongDate(o.date)}</span></span>
           <span class="d-srch-otime">${o.time || '—'}</span>
           <span class="d-srch-ocat">${catTag(o.category)}</span>
           <span class="d-srch-mail">${mailIcon(o.email_link, 'Bu kaydın Outlook e-postasını aç')}</span>
