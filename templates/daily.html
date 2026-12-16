@@ -4578,7 +4578,8 @@
                 onclick="event.stopPropagation(); tpGoToDay('${o.date}')">${fmtLongDate(o.date)}</span></span>
           <span class="d-srch-otime">${o.time || '—'}</span>
           <span class="d-srch-ocat">${catTag(o.category)}</span>
-          <span class="d-status-pill pill-${o.status}">${escHtml(TP_STATUS_LABEL[o.status] || o.status)}</span>
+          <button type="button" class="d-status-pill pill-${o.status}" title="Durumu değiştir"
+                  onclick="event.stopPropagation(); occPillClick(${o.id}, this)">${escHtml(TP_STATUS_LABEL[o.status] || o.status)}</button>
         </div>`).join('') || '<div class="d-srch-hint">Kayıt yok.</div>';
 
       const chain = [...(lin.parents || [])].reverse();
@@ -4608,26 +4609,56 @@
     }
 
     // Works by id on any day, so the panel stays where it is
-    async function tpCycleStatus() {
-      const o = tpSelected();
-      if (!o) return;
-      const next = TP_STATUS_NEXT[o.status];
+    // Change one occurrence's status by id, wherever it is shown: the
+    // task panel's header button and every row in the panel history and
+    // the search results. Works on any day, without navigating.
+    async function setOccStatus(o, next) {
       const res = await fetch(`/daily/status/${o.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: next }),
       });
-      if (!res.ok) return;
+      if (!res.ok) return false;
       o.status = next;
-      const h = panelOcc.find(x => x.id === o.id);
-      if (h) h.status = next;
-      renderPanelHeader(o);
-      const row = document.querySelector(`#tpHist .d-srch-occ[data-occ="${o.id}"] .d-status-pill`);
-      if (row) { row.className = 'd-status-pill pill-' + next; row.textContent = TP_STATUS_LABEL[next] || next; }
-      const done = panelOcc.filter(x => x.status === 'tamamlandı').length;
-      if (panelOcc.length) document.getElementById('tpHistHead').textContent =
-        `Geçmiş — ${panelOcc.length} kayıt · ${done} tamamlandı`;
+      [panelOcc, srchOcc].forEach(list => { const x = list.find(y => y.id === o.id); if (x) x.status = next; });
+      document.querySelectorAll(`.d-srch-occ[data-occ="${o.id}"] .d-status-pill`).forEach(p => {
+        p.className = 'd-status-pill pill-' + next;
+        p.textContent = TP_STATUS_LABEL[next] || next;
+      });
+      // panel: header (if it shows this entry) and the done count
+      if (panelTaskId === o.id) renderPanelHeader(panelOcc.find(x => x.id === o.id) || o);
+      if (panelOcc.length) {
+        const done = panelOcc.filter(x => x.status === 'tamamlandı').length;
+        document.getElementById('tpHistHead').textContent = `Geçmiş — ${panelOcc.length} kayıt · ${done} tamamlandı`;
+      }
+      // search: the summary line and the task's count in the result list
+      if (srchOcc.some(x => x.id === o.id)) {
+        const done = srchOcc.filter(x => x.status === 'tamamlandı').length;
+        const sum = document.querySelectorAll('#srchDetail .d-srch-dsum strong');
+        if (sum[1]) sum[1].textContent = done;
+        const meta = srchEntities.find(e => e.key === srchActive);
+        if (meta) {
+          meta.completed = done;
+          const cnt = document.querySelector('#srchList .d-srch-row.active .d-srch-count');
+          if (cnt) cnt.textContent = `${done}/${meta.total}`;
+        }
+      }
       await loadTasks();                 // cards, ring, trend and overdue badge
+      return true;
+    }
+
+    async function tpCycleStatus() {
+      const o = tpSelected();
+      if (o) await setOccStatus(o, TP_STATUS_NEXT[o.status]);
+    }
+
+    // A row's own status button: cycles that entry, without selecting it
+    async function occPillClick(id, btn) {
+      const o = panelOcc.find(x => x.id === id) || srchOcc.find(x => x.id === id);
+      if (!o || btn.disabled) return;
+      btn.disabled = true;               // no double changes on a fast double-click
+      try { await setOccStatus(o, TP_STATUS_NEXT[o.status]); }
+      finally { btn.disabled = false; }
     }
 
     // The panel hands off to the existing modals, closing first so two
@@ -5011,7 +5042,8 @@
           <span class="d-srch-otime">${o.time || '—'}</span>
           <span class="d-srch-ocat">${catTag(o.category)}</span>
           <span class="d-srch-mail">${mailIcon(o.email_link, 'Bu kaydın Outlook e-postasını aç')}</span>
-          <span class="d-status-pill pill-${o.status}">${escHtml(TP_STATUS_LABEL[o.status] || o.status)}</span>
+          <button type="button" class="d-status-pill pill-${o.status}" title="Durumu değiştir"
+                  onclick="event.stopPropagation(); occPillClick(${o.id}, this)">${escHtml(TP_STATUS_LABEL[o.status] || o.status)}</button>
         </div>`).join('');
 
       document.getElementById('srchDetail').innerHTML = `
